@@ -1,0 +1,104 @@
+# TG PDF Sync - Telegram group -> GitHub relay -> (WorkBuddy automation) -> IMA
+# 放置位置: .github/workflows/tg-pdf-sync.yml
+# 前置: repo secret BOT_TOKEN 已設置; BotFather 已 /setprivacy Disable; bot 已加入群組
+name: TG PDF Sync
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull new PDFs from Telegram bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, sys, urllib.parse, urllib.request, pathlib
+
+          TOKEN = os.environ.get("BOT_TOKEN", "")
+          if not TOKEN:
+              sys.exit("BOT_TOKEN secret missing")
+          BASE = "https://api.telegram.org/bot" + TOKEN
+          STATE = pathlib.Path(".tg_state.json")
+          OUT = pathlib.Path("pdfs")
+          OUT.mkdir(exist_ok=True)
+
+          def api(method, **params):
+              qs = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+              url = BASE + "/" + method + (("?" + qs) if qs else "")
+              with urllib.request.urlopen(url, timeout=60) as r:
+                  return json.load(r)
+
+          def safe(name):
+              return re.sub(r"[^\w.\-]+", "_", name, flags=re.UNICODE) or "file.pdf"
+
+          def redact(e):
+              return str(e).replace(TOKEN, "***")
+
+          offset = 0
+          if STATE.exists():
+              offset = json.loads(STATE.read_text()).get("offset", 0)
+
+          try:
+              data = api("getUpdates", offset=offset, timeout=0,
+                         allowed_updates=json.dumps(["message"]))
+          except Exception as e:
+              print("getUpdates failed:", redact(e), file=sys.stderr)
+              raise
+
+          result = data.get("result", [])
+          new_offset = offset
+          saved = 0
+          for u in result:
+              new_offset = max(new_offset, u.get("update_id", 0) + 1)
+              msg = u.get("message") or u.get("channel_post") or {}
+              doc = msg.get("document") or {}
+              if not doc:
+                  continue
+              fname = doc.get("file_name") or "unnamed.pdf"
+              mime = doc.get("mime_type") or ""
+              if not (fname.lower().endswith(".pdf") or mime == "application/pdf"):
+                  continue
+              out = OUT / ("%d_%s" % (u.get("update_id", 0), safe(fname)))
+              if out.exists():
+                  continue
+              try:
+                  fi = api("getFile", file_id=doc.get("file_id"))
+                  fp = (fi.get("result") or {}).get("file_path")
+                  if not fp:
+                      print("no file_path for", fname, file=sys.stderr)
+                      continue
+                  url = "https://api.telegram.org/file/bot" + TOKEN + "/" + fp
+                  with urllib.request.urlopen(url, timeout=120) as r:
+                      out.write_bytes(r.read())
+                  saved += 1
+                  print("saved", out.name, out.stat().st_size, "bytes")
+              except Exception as e:
+                  # >20MB files fail here (Bot API getFile limit); token redacted
+                  print("skip", fname, "->", type(e).__name__, redact(e), file=sys.stderr)
+
+          STATE.write_text(json.dumps({"offset": new_offset}))
+          print("updates=%d saved=%d next_offset=%d" % (len(result), saved, new_offset))
+          PYEOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "tg-pdf-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "tg sync $(date -u +%FT%TZ)"
+            git pull --rebase || true
+            git push
+          fi
