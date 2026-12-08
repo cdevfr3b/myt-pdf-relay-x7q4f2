@@ -5,7 +5,8 @@ name: TG PDF Sync
 
 on:
   schedule:
-    - cron: '*/20 * * * *'
+    - cron: '0 1 * * *'   # 09:00 香港时间（UTC+8）
+    - cron: '0 15 * * *'  # 23:00 香港时间（UTC+8）
   workflow_dispatch:
 
 permissions:
