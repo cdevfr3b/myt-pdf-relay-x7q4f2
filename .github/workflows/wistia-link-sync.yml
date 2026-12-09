@@ -1,0 +1,103 @@
+# Wistia Link Sync - 由兩個 Telegram bot 並聯抓 Wistia link -> 中轉倉 links/
+# 放置位置: .github/workflows/wistia-link-sync.yml
+# 前置: repo secrets WISTIA_BOT_1 / WISTIA_BOT_2 已設置; bot 已入群; privacy 已 Disable
+name: Wistia Link Sync
+
+on:
+  schedule:
+    - cron: '0 1 * * *'   # 09:00 香港时间（UTC+8）
+    - cron: '0 15 * * *'  # 23:00 香港时间（UTC+8）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Grab Wistia links from two Telegram bots
+        env:
+          WISTIA_BOT_1: ${{ secrets.WISTIA_BOT_1 }}
+          WISTIA_BOT_2: ${{ secrets.WISTIA_BOT_2 }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, re, json, urllib.parse, urllib.request, pathlib
+
+          TOKENS = [os.environ.get("WISTIA_BOT_1",""), os.environ.get("WISTIA_BOT_2","")]
+          TOKENS = [t.strip() for t in TOKENS if t.strip()]
+          BASE = "https://api.telegram.org/bot"
+          RE = re.compile(r"https?://(?:fast\.)?wistia\.(?:com|net)/(?:embed/iframe|medias)/([A-Za-z0-9]{6,})", re.I)
+          qs = urllib.parse.urlencode({"limit":200,"timeout":0,"allowed_updates":json.dumps(["message","channel_post"])})
+
+          def fetch(token):
+              try:
+                  d = json.load(urllib.request.urlopen(BASE+token+"/getUpdates?"+qs, timeout=45))
+              except Exception as e:
+                  return [], 0, "NETWORK_ERROR", 0, str(e).replace(token,"***")
+              if not d.get("ok"):
+                  return [], 0, "API_ERROR", 0, str(d.get("description",d)).replace(token,"***")
+              out, seen, last = [], set(), 0
+              for u in d.get("result", []):
+                  last = max(last, u.get("update_id",0))
+                  m0 = u.get("message") or u.get("channel_post") or {}
+                  chat = m0.get("chat") or {}
+                  text = (m0.get("text") or "") + "\n" + (m0.get("caption") or "")
+                  for m in RE.finditer(text):
+                      vid = m.group(1)
+                      if vid in seen: continue
+                      seen.add(vid)
+                      title = re.sub(r"\S*wistia\.(?:com|net)\S*", "", text, flags=re.I)
+                      title = re.sub(r"\s+", " ", title).strip()[:120] or vid
+                      out.append({"video_id":vid,"url":"https://fast.wistia.net/embed/iframe/"+vid,
+                                  "title":title,"chat_id":chat.get("id"),"date":m0.get("date")})
+              raw = len(d.get("result", []))
+              diag = "OK" if out else ("NO_WISTIA_LINK" if raw else "NO_UPDATES")
+              return out, raw, diag, (last+1 if last else 0), None
+
+          merged, seen_vid, per_bot, max_next = [], set(), [], 0
+          for i, t in enumerate(TOKENS, 1):
+              links, raw, diag, nxt, err = fetch(t)
+              max_next = max(max_next, nxt)
+              added = 0
+              for l in links:
+                  if l["video_id"] in seen_vid: continue
+                  seen_vid.add(l["video_id"]); merged.append(l); added += 1
+              per_bot.append({"bot":i,"raw_updates":raw,"diag":diag,"links_added":added,"error":err})
+          if merged: overall = "OK"
+          elif any(p["raw_updates"]>0 for p in per_bot): overall = "NO_WISTIA_LINK"
+          elif all(p["error"] for p in per_bot): overall = "ALL_BOTS_ERROR"
+          else: overall = "NO_UPDATES"
+
+          out = pathlib.Path("links"); out.mkdir(exist_ok=True)
+          # 合併舊 link（保留歷史，按 video_id 去重）
+          old = []
+          p = out / "wistia_links.json"
+          if p.exists():
+              try: old = json.loads(p.read_text()).get("links", [])
+              except Exception: old = []
+          known = {l["video_id"] for l in old}
+          fresh = [l for l in merged if l["video_id"] not in known]
+          all_links = old + fresh
+          p.write_text(json.dumps({"links":all_links,"last_run_diag":overall,"per_bot":per_bot,
+                                   "next_offset":max_next}, ensure_ascii=False, indent=2))
+          print("diag:", overall)
+          for pb in per_bot: print("bot",pb["bot"],"raw",pb["raw_updates"],"diag",pb["diag"],"added",pb["links_added"],"err",pb["error"])
+          print("fresh links:", len(fresh), "| total links:", len(all_links))
+          for l in fresh: print("  NEW:", l["video_id"], l["title"][:60])
+          PYEOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "wistia-link-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "wistia links $(date -u +%FT%TZ)"
+            git pull --rebase || true
+            git push
+          fi
