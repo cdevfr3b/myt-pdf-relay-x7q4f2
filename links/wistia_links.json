@@ -1,0 +1,21 @@
+{
+  "links": [],
+  "last_run_diag": "NO_UPDATES",
+  "per_bot": [
+    {
+      "bot": 1,
+      "raw_updates": 0,
+      "diag": "NO_UPDATES",
+      "links_added": 0,
+      "error": null
+    },
+    {
+      "bot": 2,
+      "raw_updates": 0,
+      "diag": "NO_UPDATES",
+      "links_added": 0,
+      "error": null
+    }
+  ],
+  "next_offset": 0
+}
