@@ -1,0 +1,35 @@
+name: Wistia Bot Diagnose
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Diagnose two bots
+        env:
+          T1: ${{ secrets.WISTIA_BOT_1 }}
+          T2: ${{ secrets.WISTIA_BOT_2 }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, json, urllib.request, urllib.parse
+          for i,t in enumerate([os.environ.get("T1",""),os.environ.get("T2","")],1):
+              print("=== BOT",i,"===")
+              if not t: print("  no token"); continue
+              for method,params in [("getMe",{}),("getUpdates",{"limit":10,"offset":-1})]:
+                  try:
+                      u="https://api.telegram.org/bot"+t+"/"+method
+                      if params: u+="?"+urllib.parse.urlencode(params)
+                      d=json.load(urllib.request.urlopen(u,timeout=30))
+                      if method=="getMe":
+                          r=d.get("result",{})
+                          print("  getMe: ok=",d.get("ok"),"| username=",r.get("username"),"| is_bot=",r.get("is_bot"),"| name=",r.get("first_name"))
+                      else:
+                          res=d.get("result",[])
+                          print("  getUpdates: ok=",d.get("ok"),"| count=",len(res),"| desc=",d.get("description"))
+                          for u2 in res[:5]:
+                              m=u2.get("message") or u2.get("channel_post") or {}
+                              print("    chat:",(m.get("chat") or {}).get("type"),"| text:",(m.get("text") or m.get("caption") or "")[:70])
+                  except Exception as e:
+                      print("  ",method,"ERROR:",str(e).replace(t,"***")[:200])
+          PYEOF
