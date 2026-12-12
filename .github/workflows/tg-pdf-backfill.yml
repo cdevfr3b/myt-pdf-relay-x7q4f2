@@ -1,0 +1,82 @@
+# TG PDF Backfill - one-shot grab of pending updates via offset=0
+#  Circumvents a stale/advanced .tg_state.json offset that skips new files.
+name: TG PDF Backfill
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backfill PDFs from getUpdates(offset=0)
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, urllib.parse, urllib.request, pathlib
+          TOKEN = os.environ.get("BOT_TOKEN", "")
+          if not TOKEN:
+              raise SystemExit("BOT_TOKEN secret missing")
+          BASE = "https://api.telegram.org/bot" + TOKEN
+          OUT = pathlib.Path("pdfs")
+          OUT.mkdir(exist_ok=True)
+
+          def api(method, **params):
+              qs = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+              url = BASE + "/" + method + (("?" + qs) if qs else "")
+              with urllib.request.urlopen(url, timeout=60) as r:
+                  return json.load(r)
+
+          def safe(name):
+              return re.sub(r"[^\w.\-]+", "_", name, flags=re.UNICODE) or "file.pdf"
+
+          res = api("getUpdates", offset=0, limit=100,
+                    allowed_updates=json.dumps(["message", "channel_post"])).get("result", [])
+          saved = 0
+          for u in res:
+              msg = u.get("message") or u.get("channel_post") or {}
+              doc = msg.get("document") or {}
+              if not doc:
+                  continue
+              fname = doc.get("file_name") or "unnamed.pdf"
+              mime = doc.get("mime_type") or ""
+              if not (fname.lower().endswith(".pdf") or mime == "application/pdf"):
+                  continue
+              out = OUT / ("%d_%s" % (u.get("update_id", 0), safe(fname)))
+              if out.exists():
+                  print("skip exists", out.name)
+                  continue
+              try:
+                  fi = api("getFile", file_id=doc.get("file_id"))
+                  fp = (fi.get("result") or {}).get("file_path")
+                  if not fp:
+                      print("no file_path for", fname)
+                      continue
+                  url = "https://api.telegram.org/file/bot" + TOKEN + "/" + fp
+                  with urllib.request.urlopen(url, timeout=120) as r:
+                      out.write_bytes(r.read())
+                  print("saved", out.name, out.stat().st_size, "bytes")
+                  saved += 1
+              except Exception as e:
+                  print("skip", fname, "->", type(e).__name__, str(e).replace(TOKEN, "***"))
+          print("backfill_saved", saved)
+          PYEOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "tg-backfill[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "tg backfill $(date -u +%FT%TZ)"
+            git pull --rebase || true
+            git push
+          fi
