@@ -1,0 +1,49 @@
+# TG Bot Diagnose - read-only getUpdates(offset=0) probe
+# 用途: 分辨「bot 收唔到頻道訊息」 vs 「offset state 食咗 update」
+# 不寫 state、不下載 PDF、不改動任何檔案
+name: TG Bot Diagnose
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe getUpdates with offset=0
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, urllib.parse, urllib.request, datetime
+          TOKEN = os.environ.get("BOT_TOKEN", "")
+          if not TOKEN:
+              raise SystemExit("BOT_TOKEN secret missing")
+          BASE = "https://api.telegram.org/bot" + TOKEN
+          def api(method, **params):
+              qs = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+              url = BASE + "/" + method + (("?" + qs) if qs else "")
+              with urllib.request.urlopen(url, timeout=60) as r:
+                  return json.load(r)
+          me = api("getMe").get("result", {})
+          print("getMe:", json.dumps({"id": me.get("id"), "username": me.get("username"), "is_bot": me.get("is_bot")}, ensure_ascii=False))
+          data = api("getUpdates", offset=0, limit=100,
+                     allowed_updates=json.dumps(["message", "channel_post"]))
+          res = data.get("result", [])
+          print("getUpdates(offset=0) count:", len(res))
+          for u in res:
+              msg = u.get("message") or u.get("channel_post") or {}
+              chat = msg.get("chat") or {}
+              doc = msg.get("document") or {}
+              ts = msg.get("date")
+              dt = datetime.datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M UTC") if ts else ""
+              print(json.dumps({
+                  "update_id": u.get("update_id"),
+                  "date": dt,
+                  "chat_type": chat.get("type"),
+                  "chat": chat.get("title") or chat.get("username"),
+                  "doc": doc.get("file_name"),
+                  "mime": doc.get("mime_type"),
+                  "text": (msg.get("text") or "")[:80]
+              }, ensure_ascii=False))
+          PYEOF
