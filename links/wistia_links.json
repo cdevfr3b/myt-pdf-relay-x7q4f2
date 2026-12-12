@@ -1,21 +1,21 @@
 {
   "links": [],
-  "last_run_diag": "NO_UPDATES",
+  "last_run_diag": "NO_WISTIA_LINK",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 0,
-      "diag": "NO_UPDATES",
+      "raw_updates": 7,
+      "diag": "NO_WISTIA_LINK",
       "links_added": 0,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 0,
-      "diag": "NO_UPDATES",
+      "raw_updates": 8,
+      "diag": "NO_WISTIA_LINK",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 0
+  "next_offset": 696494693
 }
