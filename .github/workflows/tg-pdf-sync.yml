@@ -45,12 +45,14 @@ jobs:
           def redact(e):
               return str(e).replace(TOKEN, "***")
 
+          # Do NOT trust stored offset: it can advance past unseen updates and
+          # silently skip new PDFs (seen 2026-12-12). Pull a bounded window
+          # from 0 every run; de-dup is handled by out.exists() below using
+          # update_id as filename, which can never skip an unseen file.
           offset = 0
-          if STATE.exists():
-              offset = json.loads(STATE.read_text()).get("offset", 0)
 
           try:
-              data = api("getUpdates", offset=offset, timeout=0,
+              data = api("getUpdates", offset=offset, timeout=0, limit=100,
                          allowed_updates=json.dumps(["message", "channel_post"]))
           except Exception as e:
               print("getUpdates failed:", redact(e), file=sys.stderr)
