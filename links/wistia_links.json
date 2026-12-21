@@ -8,22 +8,22 @@
       "date": 1797762202
     }
   ],
-  "last_run_diag": "OK",
+  "last_run_diag": "NO_UPDATES",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 8,
-      "diag": "OK",
-      "links_added": 1,
+      "raw_updates": 0,
+      "diag": "NO_UPDATES",
+      "links_added": 0,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 8,
-      "diag": "OK",
+      "raw_updates": 0,
+      "diag": "NO_UPDATES",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 696494715
+  "next_offset": 0
 }
