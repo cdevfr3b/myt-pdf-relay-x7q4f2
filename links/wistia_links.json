@@ -6,24 +6,31 @@
       "title": "2026-12-19 J Law 大盤板塊方向部署",
       "chat_id": -1003285224588,
       "date": 1797762202
+    },
+    {
+      "video_id": "s0o1h68rb1",
+      "url": "https://fast.wistia.net/embed/iframe/s0o1h68rb1",
+      "title": "s0o1h68rb1",
+      "chat_id": -1003285224588,
+      "date": 1797951433
     }
   ],
-  "last_run_diag": "NO_UPDATES",
+  "last_run_diag": "OK",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 0,
-      "diag": "NO_UPDATES",
-      "links_added": 0,
+      "raw_updates": 3,
+      "diag": "OK",
+      "links_added": 1,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 0,
-      "diag": "NO_UPDATES",
+      "raw_updates": 3,
+      "diag": "OK",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 0
+  "next_offset": 696494718
 }
