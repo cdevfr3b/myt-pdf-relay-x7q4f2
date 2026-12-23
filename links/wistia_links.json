@@ -13,24 +13,31 @@
       "title": "s0o1h68rb1",
       "chat_id": -1003285224588,
       "date": 1797951433
+    },
+    {
+      "video_id": "xr7arpnhws",
+      "url": "https://fast.wistia.net/embed/iframe/xr7arpnhws",
+      "title": "2026-12-23 Live Coaching (Wistia Link)",
+      "chat_id": -1003285224588,
+      "date": 1798033347
     }
   ],
   "last_run_diag": "OK",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 3,
+      "raw_updates": 10,
       "diag": "OK",
       "links_added": 1,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 3,
+      "raw_updates": 10,
       "diag": "OK",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 696494718
+  "next_offset": 696494728
 }
