@@ -20,24 +20,31 @@
       "title": "2026-12-23 Live Coaching (Wistia Link)",
       "chat_id": -1003285224588,
       "date": 1798033347
+    },
+    {
+      "video_id": "kewvdjsnzl",
+      "url": "https://fast.wistia.net/embed/iframe/kewvdjsnzl",
+      "title": "2026-12-24 USIC 冠軍 Martin Luk：2026 年首 11 個月回報 3,625%，深度復盤關鍵交易與倉位管理（上） [# USIC 冠軍 Martin Luk：2026 年首 11 個月回報 3,625%，深度復盤關",
+      "chat_id": -1003285224588,
+      "date": 1798124285
     }
   ],
   "last_run_diag": "OK",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 10,
+      "raw_updates": 2,
       "diag": "OK",
       "links_added": 1,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 10,
+      "raw_updates": 2,
       "diag": "OK",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 696494728
+  "next_offset": 696494730
 }
