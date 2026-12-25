@@ -29,22 +29,22 @@
       "date": 1798124285
     }
   ],
-  "last_run_diag": "OK",
+  "last_run_diag": "NO_WISTIA_LINK",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 2,
-      "diag": "OK",
-      "links_added": 1,
+      "raw_updates": 1,
+      "diag": "NO_WISTIA_LINK",
+      "links_added": 0,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 2,
-      "diag": "OK",
+      "raw_updates": 1,
+      "diag": "NO_WISTIA_LINK",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 696494730
+  "next_offset": 696494731
 }
