@@ -27,24 +27,31 @@
       "title": "2026-12-24 USIC 冠軍 Martin Luk：2026 年首 11 個月回報 3,625%，深度復盤關鍵交易與倉位管理（上） [# USIC 冠軍 Martin Luk：2026 年首 11 個月回報 3,625%，深度復盤關",
       "chat_id": -1003285224588,
       "date": 1798124285
+    },
+    {
+      "video_id": "n4q0xuk2m6",
+      "url": "https://fast.wistia.net/embed/iframe/n4q0xuk2m6",
+      "title": "2026-12-29 Live Coaching Session Video (Wistia Link)",
+      "chat_id": -1003285224588,
+      "date": 1798555467
     }
   ],
-  "last_run_diag": "NO_UPDATES",
+  "last_run_diag": "OK",
   "per_bot": [
     {
       "bot": 1,
-      "raw_updates": 0,
-      "diag": "NO_UPDATES",
-      "links_added": 0,
+      "raw_updates": 7,
+      "diag": "OK",
+      "links_added": 1,
       "error": null
     },
     {
       "bot": 2,
-      "raw_updates": 0,
-      "diag": "NO_UPDATES",
+      "raw_updates": 7,
+      "diag": "OK",
       "links_added": 0,
       "error": null
     }
   ],
-  "next_offset": 0
+  "next_offset": 696494738
 }
